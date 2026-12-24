@@ -109,11 +109,6 @@ class StreamHandlerImpl implements EventChannel.StreamHandler {
       return;
     }
 
-    if (foregroundLocationService == null) {
-      Log.e(TAG, "Location background service has not started correctly");
-      return;
-    }
-
     @SuppressWarnings("unchecked")
     Map<String, Object> map = (Map<String, Object>) arguments;
     boolean forceLocationManager = false;
@@ -129,6 +124,15 @@ class StreamHandlerImpl implements EventChannel.StreamHandler {
               (Map<String, Object>) map.get("foregroundNotificationConfig"));
     }
     if (foregroundNotificationOptions != null) {
+      // Only background updates need the service. Apps may remove it from their manifest.
+      if (foregroundLocationService == null) {
+        Log.e(TAG, "Location background service has not started correctly");
+        events.error(
+            ErrorCodes.errorWhileAcquiringPosition.toString(),
+            "The location foreground service is not available.",
+            null);
+        return;
+      }
       Log.e(TAG, "Geolocator position updates started using Android foreground service");
       foregroundLocationService.startLocationService(forceLocationManager, locationOptions, events);
       foregroundLocationService.enableBackgroundMode(foregroundNotificationOptions);

@@ -99,6 +99,51 @@ public class StreamHandlerImplTest {
     verify(mockGeolocationManager).stopPositionUpdates(mockLocationClient);
   }
 
+  @Test
+  public void onListen_withoutForegroundService_startsPositionUpdates() {
+    // Arrange
+    StreamHandlerImpl streamHandler =
+        new StreamHandlerImpl(mockPermissionManager, mockGeolocationManager);
+    streamHandler.startListening(mockContext, mockMessenger);
+    streamHandler.setActivity(mockActivity);
+
+    // Act
+    streamHandler.onListen(new HashMap<String, Object>(), mockEventSink);
+
+    // Assert
+    verify(mockGeolocationManager)
+        .startPositionUpdates(eq(mockLocationClient), eq(mockActivity), any(), any());
+    verify(mockEventSink, never()).error(any(), any(), any());
+  }
+
+  @Test
+  public void onListen_withNotificationButNoForegroundService_reportsError() {
+    // Arrange
+    StreamHandlerImpl streamHandler =
+        new StreamHandlerImpl(mockPermissionManager, mockGeolocationManager);
+    streamHandler.startListening(mockContext, mockMessenger);
+    HashMap<String, Object> icon = new HashMap<>();
+    icon.put("name", "ic_launcher");
+    icon.put("defType", "mipmap");
+    HashMap<String, Object> notification = new HashMap<>();
+    notification.put("notificationTitle", "title");
+    notification.put("notificationText", "text");
+    notification.put("notificationChannelName", "channel");
+    notification.put("notificationIcon", icon);
+    notification.put("enableWifiLock", false);
+    notification.put("enableWakeLock", false);
+    notification.put("setOngoing", false);
+    HashMap<String, Object> arguments = new HashMap<>();
+    arguments.put("foregroundNotificationConfig", notification);
+
+    // Act
+    streamHandler.onListen(arguments, mockEventSink);
+
+    // Assert
+    verify(mockEventSink).error(any(), any(), isNull());
+    verify(mockGeolocationManager, never()).startPositionUpdates(any(), any(), any(), any());
+  }
+
   private StreamHandlerImpl createListeningStreamHandler() {
     StreamHandlerImpl streamHandler =
         new StreamHandlerImpl(mockPermissionManager, mockGeolocationManager);
