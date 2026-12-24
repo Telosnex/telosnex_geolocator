@@ -1,3 +1,9 @@
+## 0.3.1
+
+- Uses the XDG Location portal instead of calling GeoClue directly.
+- Upgrades `dbus` to 0.8 and removes the `geoclue`, `gsettings`, and
+  `package_info_plus` dependencies.
+
 ## 0.3.0
 
 - Raises the minimum SDK to Dart 3.12 and Flutter 3.44.

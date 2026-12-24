@@ -1,30 +1,21 @@
 # geolocator_linux
 
-[![pub package](https://img.shields.io/pub/v/geolocator.svg)](https://pub.dartlang.org/packages/geolocator) [![Build status](https://github.com/Baseflow/flutter-geolocator/actions/workflows/geolocator_ci.yaml/badge.svg?branch=main)](https://github.com/Baseflow/flutter-geolocator/actions/workflows/geolocator_ci.yaml) [![style: effective dart](https://img.shields.io/badge/style-effective_dart-40c4ff.svg)](https://github.com/tenhobi/effective_dart)
+The Linux implementation of `geolocator`. It uses the
+[Location portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Location.html),
+which works for sandboxed and unsandboxed apps.
 
-The official Linux implementation of the [geolocator](https://pub.dev/packages/geolocator) plugin by [Baseflow](https://baseflow.com).
-
-## Usage
-
-The [geolocator_linux](https://pub.dev/packages/geolocator_linux) package is currently available as beta version and therefore not yet fully endorsed by the [geolocator](https://pub.dev/packages/geolocator) package.
-
-To add Linux support to the [geolocator](https://pub.dev/packages/geolocator) simply add the [geolocator_linux](https://pub.dev/packages/geolocator_linux) package as an additional dependency to the `pubspec.yaml` file of your app:
-
-```yaml
-dependencies:
-  ...
-  geolocator: ^8.2.0
-  geolocator_linux: ^0.1.0
-```
-
-## Issues
-
-Please file any issues, bugs or feature requests as an issue on our [GitHub](https://github.com/Baseflow/flutter-geolocator/issues) page. Commercial support is available, you can contact us at <hello@baseflow.com>.
-
-## Want to contribute
-
-If you would like to contribute to the plugin (e.g. by improving the documentation, solving a bug or adding a cool new feature), please carefully review our [contribution guide](../CONTRIBUTING.md) and send us your [pull request](https://github.com/Baseflow/flutter-geolocator/pulls).
-
-## Author
-
-This Geolocator plugin for Flutter is developed by [Baseflow](https://baseflow.com).
+- **There may be no prompt.** The portal asks the user only for sandboxed apps,
+  such as a Flatpak. It lets unsandboxed apps through. If your app must ask
+  first, ask in the app.
+- **`checkPermission` returns `unableToDetermine`.** The portal cannot report
+  permission without a request that can prompt.
+- **`requestPermission` returns `deniedForever` after a refusal.** The portal
+  saves the answer and does not ask again.
+- **`isLocationServiceEnabled` returns false** if location is off or if there is
+  no Location portal. It never prompts.
+- **`timeLimit` starts after the user answers the prompt.**
+- **Check `Position.accuracy`.** Many computers have no GPS, and a position can
+  be off by many kilometers.
+- `getLastKnownPosition` returns null, and `getLocationAccuracy` returns
+  `unknown`. The settings methods return false. `getServiceStatusStream` is
+  not implemented.
