@@ -4,11 +4,12 @@
 import PackageDescription
 import Foundation
 
-// Opt out of the `requestAlwaysAuthorization` call (avoids ITMS-90683 for
-// "when in use"-only apps) — the SPM equivalent of the CocoaPods flag. See #1763.
-//   BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios
-// Unset/0 keeps the call, matching the CocoaPods default.
-let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ? "1" : "0"
+// Telosnex: leave out the iOS `requestAlwaysAuthorization` call by default. The
+// app asks only for "when in use", and App Store checks can reject the call
+// without an "Always" text (ITMS-90683). An environment variable is not safe for
+// the default: Xcode can keep an old result of this file and ignore it.
+//   BYPASS_PERMISSION_LOCATION_ALWAYS=0 flutter build ios   # keeps the call
+let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "0" ? "0" : "1"
 
 let package = Package(
     name: "geolocator_apple",
