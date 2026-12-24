@@ -5,6 +5,7 @@ namespace geolocator_plugin {
 using namespace flutter;
 using namespace winrt;
 using namespace winrt::Windows::Devices::Geolocation;
+using namespace winrt::Windows::Security::Authorization::AppCapabilityAccess;
 
 namespace {
 
@@ -32,6 +33,12 @@ std::string ErrorCodeToString(ErrorCode errorCode) {
     default:
       throw std::logic_error("unexcepted value" + static_cast<int>(errorCode));
   }
+}
+
+PositionAccuracy ToPositionAccuracy(int accuracy) {
+  return accuracy < LocationAccuracy::Medium || accuracy == LocationAccuracy::ReducedAccuracy
+    ? PositionAccuracy::Default
+    : PositionAccuracy::High;
 }
 
 }  // namespace
@@ -150,8 +157,40 @@ winrt::fire_and_forget GeolocatorPlugin::RequestAccessAsync(std::unique_ptr<Meth
   }
 }
 
-void GeolocatorPlugin::OnCheckPermission(std::unique_ptr<MethodResult<>> result) {
-  RequestAccessAsync(std::move(result));
+winrt::fire_and_forget GeolocatorPlugin::OnCheckPermission(std::unique_ptr<MethodResult<>> result) {
+  // Geolocator::RequestAccessAsync can show the consent prompt. CheckAccess never does,
+  // but it can block while a prompt is open, so it runs off the platform thread.
+  winrt::apartment_context platform_thread;
+  auto status = AppCapabilityAccessStatus::UserPromptRequired;
+  std::optional<std::string> failure;
+  co_await winrt::resume_background();
+  try {
+    status = AppCapability::Create(L"location").CheckAccess();
+  }
+  catch (hresult_error const& error) {
+    failure = to_string(error.message());
+  }
+  co_await platform_thread;
+  if (failure) {
+    result->Error(ErrorCodeToString(ErrorCode::UnknownError), *failure);
+    co_return;
+  }
+  switch (status) {
+    case AppCapabilityAccessStatus::Allowed:
+      result->Success(EncodableValue((int)LocationPermission::WhileInUse));
+      break;
+    case AppCapabilityAccessStatus::UserPromptRequired:
+      result->Success(EncodableValue((int)LocationPermission::Denied));
+      break;
+    case AppCapabilityAccessStatus::NotDeclaredByApp:
+      result->Error(ErrorCodeToString(ErrorCode::PermissionDefinitionsNotFound),
+          "The app package does not declare the location capability.");
+      break;
+    default:
+      // Windows does not prompt again: the user must change the setting.
+      result->Success(EncodableValue((int)LocationPermission::DeniedForever));
+      break;
+  }
 }
 
 bool isLocationStatusValid (const PositionStatus& status) {
@@ -193,7 +232,11 @@ void GeolocatorPlugin::GetLocationAccuracy(std::unique_ptr<MethodResult<>> resul
 winrt::fire_and_forget GeolocatorPlugin::OnGetCurrentPosition(const MethodCall<>& method_call,
   std::unique_ptr<MethodResult<>> result) {
     try {
-        auto location = co_await geolocator.GetGeopositionAsync();
+        // A separate instance keeps the settings of an active position stream.
+        Geolocator oneShot;
+        oneShot.DesiredAccuracy(ToPositionAccuracy(
+            GetArgument<int>("accuracy", method_call.arguments(), LocationAccuracy::Best)));
+        auto location = co_await oneShot.GetGeopositionAsync();
         result->Success(LocationToEncodableMap(location));
     }
     catch (hresult_canceled const& error) {
@@ -222,9 +265,7 @@ std::unique_ptr<StreamHandlerError<EncodableValue>> GeolocatorPlugin::OnListen(
 
   m_positionChangedRevoker.revoke();
 
-  geolocator.DesiredAccuracy(accuracy < LocationAccuracy::Medium
-    ? PositionAccuracy::Default
-    : PositionAccuracy::High);
+  geolocator.DesiredAccuracy(ToPositionAccuracy(accuracy));
   geolocator.MovementThreshold(distanceFilter);
   geolocator.ReportInterval(timeInterval);
 

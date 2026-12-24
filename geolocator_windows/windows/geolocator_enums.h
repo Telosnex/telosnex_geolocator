@@ -25,7 +25,8 @@ enum LocationAccuracy {
   Medium,
   High,
   Best,
-  BestForNavigation
+  BestForNavigation,
+  ReducedAccuracy
 };
 
 enum ServiceStatus {

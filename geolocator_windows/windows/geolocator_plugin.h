@@ -14,6 +14,7 @@
 #include <string>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Devices.Geolocation.h>
+#include <winrt/Windows.Security.Authorization.AppCapabilityAccess.h>
 #include "geolocator_enums.h"
 
 namespace geolocator_plugin {
@@ -35,7 +36,7 @@ class GeolocatorPlugin : public flutter::Plugin {
                         std::unique_ptr<flutter::MethodResult<>>);
 
  private:
-  void OnCheckPermission(std::unique_ptr<flutter::MethodResult<>>);
+  winrt::fire_and_forget OnCheckPermission(std::unique_ptr<flutter::MethodResult<>>);
   void OnIsLocationServiceEnabled(std::unique_ptr<flutter::MethodResult<>>);
   void OnRequestPermission(std::unique_ptr<flutter::MethodResult<>>);
   winrt::fire_and_forget OnGetLastKnownPosition(const flutter::MethodCall<>&,
