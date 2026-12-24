@@ -254,7 +254,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(ended, isFalse);
     await subscription.cancel();
-    expect(portal.requestsClosed, 1, reason: 'cancel dismisses the prompt');
+    expect(portal.requestsClosed, 1, reason: 'cancel closes the request');
   });
 
   test('timeLimit ends a request without a position', () async {

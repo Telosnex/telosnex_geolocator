@@ -174,7 +174,10 @@ class LocationPortalSession {
     });
   }
 
-  /// Ends the session and dismisses an open prompt.
+  /// Ends the session and asks the portal to close an open request.
+  ///
+  /// xdg-desktop-portal 1.21.1 with the KDE backend does not reply while its
+  /// prompt is open, so this waits for [_closeTimeout] and the prompt stays.
   Future<void> close() => _closing ??= _close();
 
   Future<void> _close() async {

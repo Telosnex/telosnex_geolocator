@@ -14,6 +14,9 @@ which works for sandboxed and unsandboxed apps.
 - **`isLocationServiceEnabled` returns false** if location is off or if there is
   no Location portal. It never prompts.
 - **`timeLimit` starts after the user answers the prompt.**
+- **An open prompt can stay after a cancel.** On KDE with xdg-desktop-portal
+  1.21.1, the prompt stays until the user answers it, even if the app exits.
+  Other portal calls can wait until then. Ask only when the user expects it.
 - **Check `Position.accuracy`.** Many computers have no GPS, and a position can
   be off by many kilometers.
 - `getLastKnownPosition` returns null, and `getLocationAccuracy` returns
