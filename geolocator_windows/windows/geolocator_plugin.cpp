@@ -255,7 +255,7 @@ std::unique_ptr<StreamHandlerError<EncodableValue>> GeolocatorPlugin::OnListen(
 
   auto accuracy = LocationAccuracy::Best;
   long distanceFilter = 0;
-  long timeInterval = 1;
+  long timeInterval = 1000;  // Milliseconds.
 
   if (arguments != nullptr) {
     accuracy = (LocationAccuracy)GetArgument<int>("accuracy", arguments, accuracy);
@@ -323,7 +323,10 @@ EncodableMap GeolocatorPlugin::LocationToEncodableMap(Geoposition const& locatio
 
   position.insert(std::make_pair(EncodableValue("latitude"), EncodableValue(location.Coordinate().Latitude())));
   position.insert(std::make_pair(EncodableValue("longitude"), EncodableValue(location.Coordinate().Longitude())));
-  position.insert(std::make_pair(EncodableValue("timestamp"), EncodableValue(clock::to_time_t(location.Coordinate().Timestamp()))));
+  // Dart expects milliseconds since the Unix epoch.
+  int64_t timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      clock::to_sys(location.Coordinate().Timestamp()).time_since_epoch()).count();
+  position.insert(std::make_pair(EncodableValue("timestamp"), EncodableValue(timestamp)));
 
   double altitude = location.Coordinate().Altitude() != nullptr && !std::isnan(location.Coordinate().Altitude().GetDouble())
     ? location.Coordinate().Altitude().GetDouble()
