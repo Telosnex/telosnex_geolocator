@@ -156,17 +156,13 @@ public class PermissionManager
       Log.i(
           "Geolocator",
           "The grantResults array is empty. This can happen when the user cancels the permission request");
-      final PermissionResultCallback pendingResult = this.resultCallback;
-      final ErrorCallback pendingError = this.errorCallback;
-      this.resultCallback = null;
-      this.errorCallback = null;
       try {
-        if (pendingResult != null) {
-          pendingResult.onResult(checkPermissionStatus(this.activity));
+        if (resultCb != null) {
+          resultCb.onResult(checkPermissionStatus(currentActivity));
         }
       } catch (PermissionUndefinedException ex) {
-        if (pendingError != null) {
-          pendingError.onError(ErrorCodes.permissionDefinitionsNotFound);
+        if (errorCb != null) {
+          errorCb.onError(ErrorCodes.permissionDefinitionsNotFound);
         }
       }
       return true;
