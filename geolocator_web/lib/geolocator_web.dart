@@ -56,10 +56,20 @@ class GeolocatorPlugin extends GeolocatorPlatform {
   @override
   Future<LocationPermission> requestPermission() async {
     try {
-      await _geolocation.getCurrentPosition();
+      // The browser starts the timeout after the user answers the prompt, so
+      // this does not wait for a location.
+      await _geolocation.getCurrentPosition(
+        timeout: Duration.zero,
+        maximumAge: const Duration(days: 1),
+      );
       return LocationPermission.whileInUse;
-    } catch (e) {
+    } on PermissionDeniedException {
       return LocationPermission.deniedForever;
+    } on TimeoutException {
+      return LocationPermission.whileInUse;
+    } on PositionUpdateException {
+      // Allowed, but the browser has no location.
+      return LocationPermission.whileInUse;
     }
   }
 

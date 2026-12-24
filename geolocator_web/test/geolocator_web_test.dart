@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_web/geolocator_web.dart';
 import 'package:geolocator_web/src/geolocation_manager.dart';
@@ -72,6 +74,24 @@ void main() {
 
       expect(result, LocationPermission.whileInUse);
     });
+
+    for (final (error, expected) in [
+      (const PermissionDeniedException(null), LocationPermission.deniedForever),
+      (TimeoutException(null), LocationPermission.whileInUse),
+      (const PositionUpdateException(null), LocationPermission.whileInUse),
+    ]) {
+      test('requestPermission: ${error.runtimeType} is $expected', () async {
+        when(
+          mockGeolocationManager.getCurrentPosition(
+            enableHighAccuracy: anyNamed('enableHighAccuracy'),
+            timeout: Duration.zero,
+            maximumAge: anyNamed('maximumAge'),
+          ),
+        ).thenAnswer((_) async => throw error);
+
+        expect(await geolocatorPlugin.requestPermission(), expected);
+      });
+    }
   });
 
   group('getCurrentPosition method', () {

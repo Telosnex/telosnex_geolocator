@@ -21,6 +21,11 @@ Position toPosition(web.GeolocationPosition webPosition) {
     speed: coords.speed ?? 0.0,
     speedAccuracy: 0.0,
     isMocked: false,
+    hasAccuracy: true,
+    hasAltitude: coords.altitude != null,
+    hasAltitudeAccuracy: coords.altitudeAccuracy != null,
+    hasHeading: coords.heading?.isFinite ?? false,
+    hasSpeed: coords.speed != null,
   );
 }
 
